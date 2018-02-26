@@ -11,15 +11,15 @@ ShadowsocksR的tls1.2_ticket_auth模式可以将shadowsocks的流量伪装成TLS
 ## 用法
 **请更改密码**
 
-服务器端：`go build .../GoQuiet/gqserver/gq-server/`
+服务器端：`go build .../GoQuiet/cmd/gq-server/`
 
-`ss-server -c <path-to-ss-config> --plugin <path-to-gq-server-binary> --plugin-opts "<path-to-gqserver.conf>"`
+`ss-server -c <path-to-ss-config> --plugin <path-to-gq-server-binary> --plugin-opts "<path-to-gqserver.json>"`
 
-客户端：`go build .../GoQuiet/gqserver/gq-client/`
+客户端：`go build .../GoQuiet/cmd/gq-client/`
 
-`ss-local -c <path-to-ss-config> --plugin <path-to-gq-client-binary> --plugin-opts "<path-to-gqclient.conf>"`
+`ss-local -c <path-to-ss-config> --plugin <path-to-gq-client-binary> --plugin-opts "<path-to-gqclient.json>"`
 
-如果使用Windows版shadosocks，请将插件设置为gq-client.exe的路径，插件参数设置为gqclient.conf的路径
+如果使用Windows版shadosocks，请将插件设置为gq-client.exe的路径，插件参数设置为gqclient.json的路径
 编译好的可执行文件会在近期发布
 
 ## 实现原理
