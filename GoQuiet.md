@@ -6,6 +6,7 @@ GoQuiet是一个shadowsocks的混淆插件，基本原理为模拟TLS的流量�
 
 ## 下载
 [下载链接](https://github.com/cbeuw/GoQuiet/releases)
+
 或者可以通过`make client`或`make server`自行编译
 
 ## 用法
