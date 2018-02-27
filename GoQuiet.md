@@ -1,31 +1,30 @@
-GoQuiet是一个shadowsocks的混淆插件，原理为模拟TLS通讯并将服务器伪装成一个正常的网站服务器
+GoQuiet是一个shadowsocks的混淆插件，基本原理为模拟TLS的流量同时将服务器伪装成一个正常的网站服务器
 
-ShadowsocksR的tls1.2_ticket_auth模式可以将shadowsocks的流量伪装成TLS流量，[simple-obfs](https://github.com/shadowsocks/simple-obfs)可以将非shadowsocks流量重定向到一个普通的网站服务器以躲避GFW的主动嗅探
+这个混淆思路并非首创：ShadowsocksR的tls1.2_ticket_auth模式可以将shadowsocks的流量伪装成TLS流量，[simple-obfs](https://github.com/shadowsocks/simple-obfs)则可以将非shadowsocks流量重定向到一个普通的网站服务器以躲避GFW的主动嗅探。这个插件将这两个功能合并在一起，同时可以防止GFW通过重放已有的shadowsocks流量来进行嗅探，并可以欺骗ISP的QoS流量管控。
 
-这个插件将这两个功能合并在一起，同时加入了防止通过重放已有的shadowsocks流量来嗅探服务器本质的功能
+此插件已在amd64和arm Linux和amd64 Windows上测试过。 其资源使用与shadowsocks-libev相同（即很少），并且几乎没有在原协议上添加传输开销（除了握手阶段）。不过此项目还处于发展初期，因此不能保证稳定性。
 
-除了绕过防火墙之外，它还可以欺骗ISP实施的QoS流量控制
-
-这个插件在amd64和arm Linux以及amd64 Windows上测试过。 它使用与shadowsocks-libev相同的CPU和内存（即很少），并且几乎没有在shadowsocks之上添加传输开销（除了握手阶段）。 此项目还处于发展初期，因此不能保证稳定性。
+## 下载
+(下载链接)[https://github.com/cbeuw/GoQuiet/releases]
+或者可以通过`make client`或`make server`自行编译
 
 ## 用法
 **请更改密码**
 
-服务器端：`go build .../GoQuiet/cmd/gq-server/`
+服务器端：
 
-`ss-server -c <path-to-ss-config> --plugin <path-to-gq-server-binary> --plugin-opts "<path-to-gqserver.json>"`
+`ss-server -c <SS配置的路径> --plugin <gq-server可执行文件的路径> --plugin-opts "<gqserver.json配置文件的路径>"`
 
-客户端：`go build .../GoQuiet/cmd/gq-client/`
+客户端：
 
-`ss-local -c <path-to-ss-config> --plugin <path-to-gq-client-binary> --plugin-opts "<path-to-gqclient.json>"`
+`ss-local -c <SS配置的路径> --plugin <gq-client可执行文件的路径> --plugin-opts "<gqclient.json配置文件的路径>"`
 
-如果使用Windows版shadosocks，请将插件设置为gq-client.exe的路径，插件参数设置为gqclient.json的路径
-编译好的可执行文件会在近期发布
+如果使用Windows版shadowsocks客户端，请在`插件`里填gq-client.exe的路径，`插件参数`填gqclient.json的路径
 
 ## 实现原理
-如上所述，这个插件将shadowsocks的流量混淆为TLS流量。这一步骤包括在数据中添加TLS Record Layer以及模拟TLS握手。这两个实现都很简单，但我们可以操纵TLS握手包中的内容来实现服务器伪装和抗重放。
+如上所述，这个的基本原理是插件将shadowsocks的流量伪装为TLS流量。这包括在数据中添加TLS Record Layer以及模拟TLS握手。这两个实现都很简单，但我们可以利用TLS握手包中的数据来实现服务器伪装和抗重放。
 
-TLS的第一个握手包是由客户端发出的`ClientHello`。其中，我们最关注的是`random`和`session_ticket`这两个field。根据[rfc5246](https://tools.ietf.org/html/rfc5246)，`random`的内容是当前的32位unix时间加上28个随机字节，不过在大多数实现中，所有32个字节都是随机生成的（来源：Wireshark）。 `session_ticket`则触发了一种称为session resumption的机制，它允许服务器跳过很多握手包，包括服务器的证书信息。如果没有有效的TLS证书，则必须编写一个无效的证书；这对GFW来说会是一种强特征。因此我们需要通过`session_ticket`避开发送证书，同时也减少握手次数。
+TLS的第一个握手包是由客户端发出的`ClientHello`。其中，我们最关注的是`random`和`session_ticket`这两个field。根据[rfc5246](https://tools.ietf.org/html/rfc5246)，`random`的内容是当前的32位unix时间加上28个随机字节，不过在大多数实现中，所有32个字节都是随机生成的（来源：Wireshark）。 `session_ticket`则触发了一种称为session resumption的机制，使得服务器可以跳过很多握手包，包括服务器的证书信息。如果没有被CA认证的TLS证书，则必须自签发证书；这对GFW来说会是一种强特征。因此我们需要通过`session_ticket`避开发送证书，同时也减少握手次数。
 
 客户端使用以下的算法`ClientHello`获得`random`和`session_ticket`的内容：
 ```python
