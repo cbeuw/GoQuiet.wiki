@@ -1,6 +1,6 @@
 GoQuiet是一个shadowsocks的混淆插件，基本原理为模拟TLS的流量同时将服务器伪装成一个正常的网站服务器
 
-这个混淆思路并非首创：ShadowsocksR的tls1.2_ticket_auth模式可以将shadowsocks的流量伪装成TLS流量，[simple-obfs](https://github.com/shadowsocks/simple-obfs)则可以将非shadowsocks流量重定向到一个普通的网站服务器以躲避GFW的主动嗅探。这个插件将这两个功能合并在一起，同时可以防止GFW通过重放已有的shadowsocks流量来进行嗅探，并可以欺骗ISP的QoS流量管控。
+这个混淆思路并非首创：[simple-obfs](https://github.com/shadowsocks/simple-obfs)和ShadowsocksR的`tls1.2_ticket_auth`模式证明这条道是行得通的。此插件对现有的方法进行了[改善](https://github.com/cbeuw/GoQuiet/wiki/Advantages-over-similar-obfuscators)，其目标为**让大规模封锁HTTPS服务器（甚至IP段）成为封锁shadowsocks的唯一有效手段**
 
 此插件已在amd64和arm Linux和amd64 Windows上测试过。 其资源使用与shadowsocks-libev相同（即很少），并且几乎没有在原协议上添加传输开销（除了握手阶段）。不过此项目还处于发展初期，因此不能保证稳定性。
 
