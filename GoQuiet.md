@@ -2,7 +2,7 @@ GoQuiet是一个shadowsocks的混淆插件，基本原理为模拟TLS的流量�
 
 这个混淆思路并非首创：[simple-obfs](https://github.com/shadowsocks/simple-obfs)和ShadowsocksR的`tls1.2_ticket_auth`模式证明这条道是行得通的。此插件对现有的方法进行了[改善](https://github.com/cbeuw/GoQuiet/wiki/Advantages-over-similar-obfuscators)，其目标为**让大规模封锁HTTPS服务器（甚至IP段）成为封锁shadowsocks的唯一有效手段**
 
-此插件已在amd64和arm Linux和amd64 Windows上测试过。 其资源使用与shadowsocks-libev相同（即很少），并且几乎没有在原协议上添加传输开销（除了握手阶段）。不过此项目还处于发展初期，因此不能保证稳定性。
+此插件已在amd64和arm Linux和amd64 Windows上测试过。 其资源使用与shadowsocks-libev相同（即很少），并且几乎没有在原协议上添加传输开销（除了握手阶段）。
 
 ## 下载
 [下载链接](https://github.com/cbeuw/GoQuiet/releases)
@@ -10,8 +10,9 @@ GoQuiet是一个shadowsocks的混淆插件，基本原理为模拟TLS的流量�
 或者可以通过`make client`或`make server`自行编译
 
 ## 用法
-**请更改密码**
+**使用之前请更改密码，密码可以与shadowsocks的密码相同**
 
+### 插件模式
 服务器端：
 
 `ss-server -c <SS配置的路径> --plugin <gq-server可执行文件的路径> --plugin-opts "<gqserver.json配置文件的路径>"`
@@ -21,6 +22,39 @@ GoQuiet是一个shadowsocks的混淆插件，基本原理为模拟TLS的流量�
 `ss-local -c <SS配置的路径> --plugin <gq-client可执行文件的路径> --plugin-opts "<gqclient.json配置文件的路径>"`
 
 如果使用Windows版shadowsocks客户端，请在`插件`里填gq-client.exe的路径，`插件参数`填gqclient.json的路径
+
+### 独立模式
+独立模式应该仅在shadowsocks不支持插件时使用
+
+服务器端：
+```
+gq-server -r 127.0.0.1:8388 -c <gqserver.json配置文件的路径>
+ss-server -c <SS配置的路径> -s 127.0.0.1 -p 8388
+```
+
+客户端：
+```
+gq-client -s <server_ip> -l 1984 -c <gqclient.json配置文件的路径>
+ss-local -c <SS配置的路径> -s 127.0.0.1 -p 1984 -l 1080
+```
+
+### 配置说明
+
+服务器端：
+
+`WebServerAddr` 是当流量不来自于shadowsocks时的重定向服务器。 应该设置为客户端配置中`ServerName`域名的IP记录。
+
+`Key`是密钥。 需与客户端配置中的`Key`相同
+
+客户端：
+
+`ServerName`是你想让GFW认为你在访问的域名
+
+`Key`是密钥
+
+`TicketTimeHint`是session ticket过期的时间。使用默认值即可
+
+`Browser`是你想让GFW认为你在使用的浏览器。目前支持`chrome`和`firefox`
 
 ## 实现原理
 如上所述，这个的基本原理是插件将shadowsocks的流量伪装为TLS流量。这包括在数据中添加TLS Record Layer以及模拟TLS握手。这两个实现都很简单，但我们可以利用TLS握手包中的数据来实现服务器伪装和抗重放。
