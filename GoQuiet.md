@@ -92,4 +92,4 @@ ticket = randbytes(192,seed=opaque+aes_key+floor(gettimestamp()/ticket_time_hint
 ### 关于重定向服务器
 如果你想在你的代理机器上运行一个正常的网站，你需要有域名和证书。域名需要花钱买，或者使用像noip这样的免费DDNS服务。证书则可以从[Let's Encrypt](https://letsencrypt.org/)免费获得。 （TODO：允许使用此证书进行完整的TLS握手）
 
-或者，你可以将服务器配置文件中的`WebServerAddr`字段设置为外部IP，并将客户机配置文件中的`ServerDomainName`字段设置为该IP的域名。由于`ClientHello`消息中的[Server Name Indication](https://en.wikipedia.org/wiki/Server_Name_Indication)，GFW可以知道所有人尝试访问的域名。如果防火墙通过我们使用的SNI向我们的代理服务器发送了一个`ClientHello`消息，那么`WebServerAddr`中所写的重定向服务器将会收到此`ClientHello`消息。重定向服务器会比对SNI和它的配置文件中所写的域名，如果它们不匹配，则该服务器将拒绝连接并显示错误消息，这可能会暴露我们的代理服务器。如果你将重定向服务器的IP与其域名匹配（例如`204.79.197.200`到`www.bing.com`），对于GFW代理服务器会变成一个由那个域名所拥有的服务器。
+或者，你可以将服务器配置文件中的`WebServerAddr`字段设置为外部IP，并将客户机配置文件中的`ServerName`字段设置为该IP的域名。由于`ClientHello`消息中的[Server Name Indication](https://en.wikipedia.org/wiki/Server_Name_Indication)，GFW可以知道所有人尝试访问的域名。如果防火墙通过我们使用的SNI向我们的代理服务器发送了一个`ClientHello`消息，那么`WebServerAddr`中所写的重定向服务器将会收到此`ClientHello`消息。重定向服务器会比对SNI和它的配置文件中所写的域名，如果它们不匹配，则该服务器将拒绝连接并显示错误消息，这可能会暴露我们的代理服务器。如果你将重定向服务器的IP与其域名匹配（例如`204.79.197.200`到`www.bing.com`），对于GFW代理服务器会变成一个由那个域名所拥有的服务器。
