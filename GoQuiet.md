@@ -13,11 +13,11 @@ GoQuiet是一个shadowsocks的混淆插件，基本原理为模拟TLS的流量�
 **使用之前请更改密码，密码可以与shadowsocks的密码相同**
 
 ### 插件模式
-服务器端：
+**服务器端**：
 
 `ss-server -c <SS配置的路径> --plugin <gq-server可执行文件的路径> --plugin-opts "<gqserver.json配置文件的路径>"`
 
-客户端：
+**客户端**：
 
 `ss-local -c <SS配置的路径> --plugin <gq-client可执行文件的路径> --plugin-opts "<gqclient.json配置文件的路径>"`
 
@@ -26,13 +26,13 @@ GoQuiet是一个shadowsocks的混淆插件，基本原理为模拟TLS的流量�
 ### 独立模式
 独立模式应该仅在shadowsocks不支持插件时使用
 
-服务器端：
+**服务器端**：
 ```
 gq-server -r 127.0.0.1:8388 -c <gqserver.json配置文件的路径>
 ss-server -c <SS配置的路径> -s 127.0.0.1 -p 8388
 ```
 
-客户端：
+**客户端**：
 ```
 gq-client -s <server_ip> -l 1984 -c <gqclient.json配置文件的路径>
 ss-local -c <SS配置的路径> -s 127.0.0.1 -p 1984 -l 1080
@@ -40,13 +40,13 @@ ss-local -c <SS配置的路径> -s 127.0.0.1 -p 1984 -l 1080
 
 ### 配置说明
 
-服务器端：
+**服务器端**：
 
 `WebServerAddr` 是当流量不来自于shadowsocks时的重定向服务器。 应该设置为客户端配置中`ServerName`域名的IP记录。
 
 `Key`是密钥。 需与客户端配置中的`Key`相同
 
-客户端：
+**客户端**：
 
 `ServerName`是你想让GFW认为你在访问的域名
 
@@ -54,7 +54,7 @@ ss-local -c <SS配置的路径> -s 127.0.0.1 -p 1984 -l 1080
 
 `TicketTimeHint`是session ticket过期的时间。使用默认值即可
 
-`Browser`是你想让GFW认为你在使用的浏览器。目前支持`chrome`和`firefox`
+`Browser`是你想**让GFW认为你在使用的浏览器，这里和你实际使用的浏览器或任何应用都无关**。目前支持`chrome`和`firefox`
 
 ## 实现原理
 如上所述，这个的基本原理是插件将shadowsocks的流量伪装为TLS流量。这包括在数据中添加TLS Record Layer以及模拟TLS握手。这两个实现都很简单，但我们可以利用TLS握手包中的数据来实现服务器伪装和抗重放。
@@ -90,6 +90,6 @@ ticket = randbytes(192,seed=opaque+aes_key+floor(gettimestamp()/ticket_time_hint
 每个`ClientHello`中的`random`字段都应该是唯一的。 为了检查其唯一性，服务器会缓存`random`字段的值。 显然，我们不能永远缓存所有的`random`数据，因此我们需要定期清理缓存。 如果我们将缓存过期时间设置为12小时，则在12小时内的重放尝试将失败，但如果防火墙保存`ClientHello`并在12小时后重新发送，则该消息将通过服务器上的检查，我们的代理会暴露。 但是，当`gettimestamp()/(12*60*60)`是`goal`的一部分时，重放将永远不会通过验证。
 
 ### 关于重定向服务器
-如果你想在你的代理机器上运行一个正常的网站，你需要为你的网站服务器(比如Apache)提供一个域名和证书。域名需要花钱买，或者使用像noip这样的免费DDNS服务。证书则可以从[Let's Encrypt](https://letsencrypt.org/)免费获得。 （TODO：允许使用此证书进行完整的TLS握手）
+如果你想在你的代理机器上运行一个正常的网站，你需要有一个域名和证书。域名需要花钱买，或者使用像noip这样的免费DDNS服务。证书则可以从[Let's Encrypt](https://letsencrypt.org/)免费获得。**证书仅仅是给网站服务器（比如Apache和Nginx）使用的，GoQuiet不需要证书**
 
 或者，你可以将服务器配置文件中的`WebServerAddr`字段设置为外部IP，并将客户机配置文件中的`ServerName`字段设置为该IP的域名。由于`ClientHello`消息中的[Server Name Indication](https://en.wikipedia.org/wiki/Server_Name_Indication)，GFW可以知道所有人尝试访问的域名。如果防火墙通过我们使用的SNI向我们的代理服务器发送了一个`ClientHello`消息，那么`WebServerAddr`中所写的重定向服务器将会收到此`ClientHello`消息。重定向服务器会比对SNI和它的配置文件中所写的域名，如果它们不匹配，则该服务器将拒绝连接并显示错误消息，这可能会暴露我们的代理服务器。如果你将重定向服务器的IP与其域名匹配（例如`204.79.197.200`到`www.bing.com`），对于GFW代理服务器会变成一个由那个域名所拥有的服务器。
